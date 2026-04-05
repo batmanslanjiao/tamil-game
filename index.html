@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tamil Ocean Game 🌊</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: sans-serif;
+  text-align: center;
+  color: white;
+  background: url('background.png') no-repeat center center fixed;
+  background-size: cover;
+}
+
+.container {
+  margin-top: 60px;
+}
+
+.word {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+button {
+  margin: 8px;
+  padding: 10px 18px;
+  font-size: 16px;
+  border-radius: 20px;
+  border: none;
+  cursor: pointer;
+}
+
+.progress-bar {
+  width: 80%;
+  height: 10px;
+  background: rgba(255,255,255,0.3);
+  margin: 20px auto;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress {
+  height: 100%;
+  width: 0%;
+  background: white;
+}
+
+/* 🐼 Panda near question */
+#panda {
+  width: 120px;
+  margin-top: 10px;
+  animation: float 3s ease-in-out infinite;
+  cursor: pointer;
+}
+
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+/* ✨ Sparkles */
+.sparkle {
+  position: fixed;
+  width: 30px;
+  animation: rise 1.5s ease-out forwards;
+}
+
+@keyframes rise {
+  0% { opacity: 1; transform: translateY(0px); }
+  100% { opacity: 0; transform: translateY(-100px); }
+}
+
+/* 🎉 Victory glow */
+@keyframes victoryGlow {
+  0% { filter: drop-shadow(0 0 0px white); }
+  50% { filter: drop-shadow(0 0 20px white); }
+  100% { filter: drop-shadow(0 0 0px white); }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>🌊 Learn Tamil 🌊</h1>
+
+  <div class="word" id="word"></div>
+  <img id="panda" src="panda-normal.png">
+
+  <div id="options"></div>
+
+  <div class="progress-bar">
+    <div class="progress" id="progress"></div>
+  </div>
+
+  <div id="score">Score: 0</div>
+
+  <button onclick="restartGame()">Restart</button>
+</div>
+
+<script>
+
+const phrases = [
+  { tamil: "வணக்கம்", correct: "Bonjour", options: ["Bonjour", "Merci", "Oui"], audio: "vanakkam.mp3" },
+  { tamil: "நன்றி", correct: "Merci", options: ["Bonsoir", "Merci", "S'il te plaît"], audio: "nandri.mp3" },
+  { tamil: "தயவு செய்து", correct: "S'il te plaît", options: ["Pardon", "S'il te plaît", "Pourquoi"], audio: "tayavu.mp3" },
+  { tamil: "ஆம்", correct: "Oui", options: ["Non", "Oui", "Peut-être"], audio: "aam.mp3" },
+  { tamil: "இல்லை", correct: "Non", options: ["Oui", "Non", "Merci"], audio: "illai.mp3" },
+  { tamil: "எப்படி இருக்கிறாய்?", correct: "Comment ça va ?", options: ["Où vas-tu ?", "Comment ça va ?", "Pourquoi"], audio: "epdi.mp3" },
+  { tamil: "நான் நல்லா இருக்கிறேன்", correct: "Je vais bien", options: ["Je suis perdu", "Je vais bien", "Je suis fatigué"], audio: "nallairuken.mp3" },
+  { tamil: "சாப்பிட்டாயா?", correct: "Tu as mangé ?", options: ["Tu dors ?", "Tu as mangé ?", "Tu viens ?"], audio: "saaptiya.mp3" },
+  { tamil: "எங்கே?", correct: "Où ?", options: ["Quand ?", "Où ?", "Qui ?"], audio: "enge.mp3" },
+  { tamil: "ஏன்?", correct: "Pourquoi ?", options: ["Comment ?", "Pourquoi ?", "Combien ?"], audio: "yen.mp3" },
+  { tamil: "இப்போ", correct: "Maintenant", options: ["Hier", "Maintenant", "Demain"], audio: "ippo.mp3" },
+  { tamil: "பிறகு", correct: "Plus tard", options: ["Plus tard", "Jamais", "Toujours"], audio: "piragu.mp3" },
+  { tamil: "எனக்கு தெரியாது", correct: "Je ne sais pas", options: ["Je sais", "Je ne sais pas", "Je comprends"], audio: "theriyadhu.mp3" },
+  { tamil: "நீ எங்கே?", correct: "Tu es où ?", options: ["Tu es où ?", "Tu es qui ?", "Tu viens ?"], audio: "neeenge.mp3" },
+  { tamil: "காத்திரு", correct: "Attends", options: ["Pars", "Attends", "Cours"], audio: "kaathiru.mp3" },
+  { tamil: "வா", correct: "Viens", options: ["Pars", "Viens", "Reste"], audio: "vaa.mp3" },
+  { tamil: "போ", correct: "Va", options: ["Viens", "Va", "Reste"], audio: "po.mp3" },
+  { tamil: "நான் உன்னை பற்றி யோசிக்கிறேன்", correct: "Tu me manques", options: ["Je t'oublie", "Tu me manques", "Je pars"], audio: "miss.mp3" },
+  { tamil: "கவலைப்படாதே", correct: "Ne t'inquiète pas", options: ["Ne t'inquiète pas", "Dépêche-toi", "Pars vite"], audio: "kavalai.mp3" },
+  { tamil: "பரவாயில்லை", correct: "Ce n'est pas grave", options: ["C'est grave", "Ce n'est pas grave", "C'est fini"], audio: "paravaillai.mp3" },
+  { tamil: "சரி", correct: "D'accord", options: ["D'accord", "Jamais", "Non"], audio: "sari.mp3" },
+  { tamil: "உண்மை", correct: "Vrai", options: ["Faux", "Vrai", "Peut-être"], audio: "unmai.mp3" },
+  { tamil: "பொய்", correct: "Faux", options: ["Faux", "Vrai", "Toujours"], audio: "poi.mp3" },
+  { tamil: "நீ அழகாக இருக்கிறாய்", correct: "T'es BG", options: ["T'es BG", "T'es le meilleur", "T'es drôle"], audio: "azhaga.mp3" },
+  { tamil: "சோர்வா இருக்கேன்", correct: "Je suis fatigué", options: ["Je suis fatigué", "Je suis heureux", "Je suis prêt"], audio: "sorva.mp3" },
+  { tamil: "சின்னது", correct: "Petit", options: ["Grand", "Petit", "Long"], audio: "chinnadhu.mp3" },
+  { tamil: "பெரியது", correct: "Grand", options: ["Petit", "Grand", "Court"], audio: "periyadhu.mp3" },
+  { tamil: "வேண்டும்", correct: "Je veux", options: ["Je veux", "Je refuse", "Je sais"], audio: "venum.mp3" },
+  { tamil: "புரியுது", correct: "Je comprends", options: ["Je comprends", "Je ne comprends pas", "Je pars"], audio: "puriyudhu.mp3" },
+  { tamil: "புரியல", correct: "Je ne comprends pas", options: ["Je comprends", "Je ne comprends pas", "Je sais"], audio: "puriyala.mp3" }
+];
+
+let current = 0;
+let score = 0;
+let pandaClicks = 0;
+
+function loadQuestion() {
+  let q = phrases[current];
+  document.getElementById("word").innerText = q.tamil;
+
+  let optionsDiv = document.getElementById("options");
+  optionsDiv.innerHTML = "";
+
+  let audioBtn = document.createElement("button");
+  audioBtn.innerText = "🔊";
+  audioBtn.onclick = () => {
+    let sound = new Audio(q.audio);
+    sound.play();
+  };
+  optionsDiv.appendChild(audioBtn);
+
+  q.options.forEach(opt => {
+    let btn = document.createElement("button");
+    btn.innerText = opt;
+    btn.onclick = () => checkAnswer(opt);
+    optionsDiv.appendChild(btn);
+  });
+
+  document.getElementById("progress").style.width =
+    (current / phrases.length) * 100 + "%";
+}
+
+function checkAnswer(selected) {
+  let panda = document.getElementById("panda");
+
+  if (selected === phrases[current].correct) {
+    score++;
+    panda.src = "panda-happy.png";
+  } else {
+    panda.src = "panda-confused.png";
+  }
+
+  document.getElementById("score").innerText = "Score: " + score;
+
+  current++;
+
+  if (current < phrases.length) {
+    setTimeout(() => {
+      panda.src = "panda-normal.png";
+      loadQuestion();
+    }, 800);
+  } else {
+    endGame();
+  }
+}
+
+function endGame() {
+  let panda = document.getElementById("panda");
+  let optionsDiv = document.getElementById("options");
+
+  optionsDiv.innerHTML = "";
+
+  if (score === phrases.length) {
+    document.getElementById("word").innerText = "PhD-level Tamil unlocked 🌊";
+    panda.src = "panda-secret.png";
+  } else {
+    document.getElementById("word").innerText = "You did well 🌊";
+    panda.src = "panda-happy.png";
+  }
+
+  panda.style.animation = "victoryGlow 2s infinite";
+}
+
+function restartGame() {
+  current = 0;
+  score = 0;
+  pandaClicks = 0;
+  document.getElementById("score").innerText = "Score: 0";
+  document.getElementById("progress").style.width = "0%";
+  document.getElementById("panda").src = "panda-normal.png";
+  document.getElementById("panda").style.animation = "float 3s infinite";
+  loadQuestion();
+}
+
+document.getElementById("panda").addEventListener("click", () => {
+  pandaClicks++;
+  if (pandaClicks === 5) {
+    triggerSparkles();
+    pandaClicks = 0;
+  }
+});
+
+function triggerSparkles() {
+  let panda = document.getElementById("panda");
+  panda.src = "panda-happy.png";
+
+  for (let i = 0; i < 6; i++) {
+    let sparkle = document.createElement("img");
+    sparkle.src = "sparkle.png";
+    sparkle.className = "sparkle";
+
+    sparkle.style.left = (window.innerWidth/2 + Math.random()*100 - 50) + "px";
+    sparkle.style.top = (window.innerHeight/2 + Math.random()*100 - 50) + "px";
+
+    document.body.appendChild(sparkle);
+    setTimeout(() => sparkle.remove(), 1500);
+  }
+
+  setTimeout(() => {
+    panda.src = "panda-normal.png";
+  }, 800);
+}
+
+loadQuestion();
+
+</script>
+
+</body>
+</html>
